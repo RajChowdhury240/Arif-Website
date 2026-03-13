@@ -27,7 +27,7 @@ const projects = [
       { label: "Features", value: "SSR + RBAC" },
       { label: "SEO", value: "#1 Rank" },
     ],
-    accent: "#CCFF00",
+    accent: "#FF1A1A",
     featured: true,
   },
   {

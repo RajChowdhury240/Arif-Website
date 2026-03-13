@@ -120,8 +120,8 @@ export default function Hero() {
         >
           <div className="float-3d">
             <svg width="60" height="60" viewBox="0 0 60 60" fill="none" className="spin-slow opacity-[0.07]">
-              <rect x="10" y="10" width="40" height="40" rx="2" stroke="#CCFF00" strokeWidth="1" transform="rotate(45 30 30)" />
-              <rect x="15" y="15" width="30" height="30" rx="1" stroke="#CCFF00" strokeWidth="0.5" transform="rotate(45 30 30)" />
+              <rect x="10" y="10" width="40" height="40" rx="2" stroke="#FF1A1A" strokeWidth="1" transform="rotate(45 30 30)" />
+              <rect x="15" y="15" width="30" height="30" rx="1" stroke="#FF1A1A" strokeWidth="0.5" transform="rotate(45 30 30)" />
             </svg>
           </div>
         </motion.div>
@@ -136,8 +136,8 @@ export default function Hero() {
         >
           <div className="float-3d-delayed">
             <svg width="48" height="48" viewBox="0 0 48 48" fill="none" className="spin-reverse opacity-[0.06]">
-              <polygon points="24,4 44,40 4,40" stroke="#CCFF00" strokeWidth="1" fill="none" />
-              <polygon points="24,12 38,36 10,36" stroke="#CCFF00" strokeWidth="0.5" fill="none" />
+              <polygon points="24,4 44,40 4,40" stroke="#FF1A1A" strokeWidth="1" fill="none" />
+              <polygon points="24,12 38,36 10,36" stroke="#FF1A1A" strokeWidth="0.5" fill="none" />
             </svg>
           </div>
         </motion.div>
@@ -152,9 +152,9 @@ export default function Hero() {
         >
           <div className="float-3d-slow">
             <svg width="40" height="40" viewBox="0 0 40 40" fill="none" className="opacity-[0.05]">
-              <circle cx="20" cy="20" r="18" stroke="#CCFF00" strokeWidth="0.8" />
-              <circle cx="20" cy="20" r="12" stroke="#CCFF00" strokeWidth="0.5" strokeDasharray="3 3" />
-              <circle cx="20" cy="20" r="6" stroke="#CCFF00" strokeWidth="0.3" />
+              <circle cx="20" cy="20" r="18" stroke="#FF1A1A" strokeWidth="0.8" />
+              <circle cx="20" cy="20" r="12" stroke="#FF1A1A" strokeWidth="0.5" strokeDasharray="3 3" />
+              <circle cx="20" cy="20" r="6" stroke="#FF1A1A" strokeWidth="0.3" />
             </svg>
           </div>
         </motion.div>

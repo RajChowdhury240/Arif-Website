@@ -155,7 +155,7 @@ const skillCategories = [
   {
     title: "Languages",
     icon: "</>",
-    accent: "#CCFF00",
+    accent: "#FF1A1A",
     skills: ["JavaScript", "TypeScript", "C++"],
     span: "md:col-span-1",
   },
