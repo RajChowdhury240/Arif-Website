@@ -1,0 +1,184 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { useInView } from "react-intersection-observer";
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 40 },
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: { delay: i * 0.15, duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] as [number, number, number, number] },
+  }),
+};
+
+const experiences = [
+  {
+    company: "Capgemini Engineering",
+    role: "Associate Software Engineer — Full Stack Developer",
+    period: "Feb 2023 — Present",
+    location: "Pune, India",
+    project: "Toyota Australia — Azure Data Platform",
+    achievements: [
+      {
+        text: "Architected and deployed an event-driven, serverless data processing platform on Azure for Toyota Australia, orchestrating real-time ingestion from Salesforce Boomi APIs, CSV feeds, and third-party sources.",
+        metric: null,
+      },
+      {
+        text: "Engineered Azure Functions and containerized workflows that improved data ingestion efficiency and reduced end-to-end processing latency, serving as the backbone for business-critical analytics.",
+        metric: "~45% efficiency gain, ~50% latency reduction",
+      },
+      {
+        text: "Designed scalable data pipelines writing to Cosmos DB with automatic triggers for downstream container-based processing, ensuring fault-tolerant, horizontally scalable data access patterns.",
+        metric: null,
+      },
+      {
+        text: "Built bidirectional integration layers between Azure services and Salesforce output APIs, guaranteeing seamless data synchronization and accuracy of business-critical records.",
+        metric: "99.9% accuracy",
+      },
+      {
+        text: "Improved overall system reliability through cloud-native architecture optimizations, implementing retry policies, dead-letter queues, and structured logging across all services.",
+        metric: "35% reliability improvement",
+      },
+    ],
+    tech: ["Azure Functions", "Cosmos DB", "Docker", "Salesforce Boomi", "Node.js", "TypeScript"],
+  },
+  {
+    company: "Capgemini Engineering",
+    role: "Internal Tool Development",
+    period: "2023",
+    location: "Pune, India",
+    project: "CSV to JSON Formatter — Full Stack Tool",
+    achievements: [
+      {
+        text: "Designed and built an end-to-end data transformation tool enabling upload, parsing, editing, and export of CSV/JSON files with 100% bidirectional conversion accuracy.",
+        metric: "100% accuracy",
+      },
+      {
+        text: "Developed a performant frontend with Vite + React.js and a RESTful API layer with Node.js/Express, achieving significant improvement in page load and processing throughput.",
+        metric: "~40% faster",
+      },
+      {
+        text: "Implemented file handling with Multer, PapaParse, and JSON2CSV; integrated MongoDB with Mongoose for persistent data storage and retrieval.",
+        metric: null,
+      },
+    ],
+    tech: ["React.js", "Vite", "Node.js", "Express", "MongoDB", "PapaParse"],
+  },
+];
+
+export default function Experience() {
+  const [ref, inView] = useInView({ threshold: 0.1, triggerOnce: true });
+
+  return (
+    <section id="experience" className="relative py-28 md:py-36" ref={ref}>
+      <div className="grid-bg absolute inset-0 opacity-50" />
+      <div className="relative z-10 mx-auto max-w-7xl px-8 sm:px-12 lg:px-24">
+        {/* Section header */}
+        <motion.div
+          variants={fadeUp}
+          initial="hidden"
+          animate={inView ? "visible" : "hidden"}
+          custom={0}
+          className="mb-16 flex items-center gap-4"
+        >
+          <span className="font-mono text-sm text-accent">02.</span>
+          <span className="font-display text-4xl tracking-wider md:text-5xl">EXPERIENCE</span>
+          <span className="hidden h-[1px] flex-1 bg-border md:block" />
+        </motion.div>
+
+        {/* Timeline */}
+        <div className="relative">
+          {/* Vertical line */}
+          <motion.div
+            initial={{ scaleY: 0 }}
+            animate={inView ? { scaleY: 1 } : { scaleY: 0 }}
+            transition={{ duration: 1.5, ease: "easeInOut", delay: 0.3 }}
+            className="absolute left-0 top-0 hidden h-full w-[1px] origin-top bg-gradient-to-b from-accent via-border to-transparent md:block md:left-8"
+          />
+
+          <div className="space-y-16">
+            {experiences.map((exp, expIdx) => (
+              <motion.div
+                key={expIdx}
+                variants={fadeUp}
+                initial="hidden"
+                animate={inView ? "visible" : "hidden"}
+                custom={expIdx + 1}
+                className="relative md:pl-20"
+              >
+                {/* Timeline dot */}
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={inView ? { scale: 1 } : { scale: 0 }}
+                  transition={{ delay: 0.5 + expIdx * 0.3, duration: 0.4 }}
+                  className="absolute left-0 top-2 hidden h-4 w-4 md:block md:left-[25px]"
+                >
+                  <div className="h-full w-full border-2 border-accent bg-background" style={{ transform: "rotate(45deg)" }} />
+                </motion.div>
+
+                {/* Card */}
+                <div className="group glass-card p-8 md:p-10 transition-all duration-500">
+                  {/* Header */}
+                  <div className="mb-6 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                    <div>
+                      <h3 className="font-display text-2xl tracking-wider text-text-primary transition-colors group-hover:text-accent">
+                        {exp.company}
+                      </h3>
+                      <p className="mt-1 text-sm text-text-muted">{exp.role}</p>
+                    </div>
+                    <div className="flex flex-col items-start gap-1 md:items-end">
+                      <span className="font-mono text-xs tracking-wider text-accent">
+                        {exp.period}
+                      </span>
+                      <span className="font-mono text-xs text-text-dim">
+                        {exp.location}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Project name */}
+                  <div className="mb-6 flex items-center gap-2 border-l-2 border-accent pl-4">
+                    <span className="font-mono text-xs text-text-dim">PROJECT:</span>
+                    <span className="text-sm text-text-primary">{exp.project}</span>
+                  </div>
+
+                  {/* Achievements */}
+                  <ul className="space-y-4">
+                    {exp.achievements.map((achievement, i) => (
+                      <li key={i} className="flex gap-3">
+                        <span className="mt-2 h-1 w-1 shrink-0 bg-accent" />
+                        <div>
+                          <p className="text-sm leading-relaxed text-text-muted">
+                            {achievement.text}
+                          </p>
+                          {achievement.metric && (
+                            <span className="mt-1 inline-block font-mono text-xs text-accent">
+                              {achievement.metric}
+                            </span>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* Tech stack */}
+                  <div className="mt-8 flex flex-wrap gap-2 border-t border-border/40 pt-6">
+                    {exp.tech.map((t) => (
+                      <span
+                        key={t}
+                        className="rounded-md border border-border/60 bg-background/50 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-text-dim transition-colors hover:border-accent/30 hover:text-accent"
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
