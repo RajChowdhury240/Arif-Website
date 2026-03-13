@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
+import { use3DTilt } from "@/hooks/use3DTilt";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 40 },
@@ -195,9 +196,134 @@ const skillCategories = [
   },
 ];
 
+function SkillCard({
+  category,
+  catIdx,
+  inView,
+}: {
+  category: (typeof skillCategories)[number];
+  catIdx: number;
+  inView: boolean;
+}) {
+  const tilt = use3DTilt(5, 1.01);
+
+  return (
+    <motion.div
+      variants={fadeUp}
+      initial="hidden"
+      animate={inView ? "visible" : "hidden"}
+      custom={catIdx + 1}
+      className={`perspective-container ${category.span}`}
+    >
+      <div
+        ref={tilt.ref}
+        onMouseMove={tilt.handleMouseMove}
+        onMouseLeave={tilt.handleMouseLeave}
+        className="group relative h-full overflow-hidden rounded-xl border border-border/50 bg-surface/40 backdrop-blur-sm transition-all duration-500 hover:bg-surface/70"
+        style={tilt.style}
+      >
+        {/* Tilt glare */}
+        <div className="tilt-glare" style={tilt.glareStyle} />
+
+        {/* Top accent line */}
+        <motion.div
+          className="h-[2px] w-full origin-left"
+          style={{
+            background: `linear-gradient(90deg, ${category.accent}, ${category.accent}60, transparent)`,
+          }}
+          initial={{ scaleX: 0 }}
+          animate={inView ? { scaleX: 1 } : { scaleX: 0 }}
+          transition={{ duration: 0.8, delay: 0.2 + catIdx * 0.1, ease: "easeOut" }}
+        />
+
+        {/* Background watermark icon */}
+        <div
+          className="pointer-events-none absolute -right-4 -bottom-6 select-none font-mono text-[120px] font-bold leading-none opacity-[0.03] transition-opacity duration-500 group-hover:opacity-[0.06]"
+          style={{ color: category.accent }}
+        >
+          {category.icon}
+        </div>
+
+        {/* Hover glow */}
+        <div
+          className="pointer-events-none absolute -top-20 -right-20 h-40 w-40 rounded-full opacity-0 blur-[80px] transition-opacity duration-700 group-hover:opacity-20"
+          style={{ background: category.accent }}
+        />
+
+        <div className="relative z-10 p-6 md:p-7">
+          {/* Category header */}
+          <div className="mb-5 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <motion.span
+                className="flex h-9 w-9 items-center justify-center rounded-lg font-mono text-[11px] font-semibold"
+                style={{
+                  background: `${category.accent}10`,
+                  border: `1px solid ${category.accent}30`,
+                  color: category.accent,
+                }}
+                whileHover={{ scale: 1.15, boxShadow: `0 0 20px ${category.accent}30` }}
+                transition={{ type: "spring", stiffness: 300, damping: 20 }}
+              >
+                {category.icon}
+              </motion.span>
+              <div>
+                <h3 className="font-display text-lg tracking-wider text-text-primary">
+                  {category.title}
+                </h3>
+                <span className="font-mono text-[9px] uppercase tracking-widest text-text-dim">
+                  {category.skills.length} {category.skills.length === 1 ? "skill" : "skills"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Skills as icon pills */}
+          <div className={`flex flex-wrap gap-2 ${category.span.includes("col-span-2") ? "gap-2.5" : ""}`}>
+            {category.skills.map((skill, skillIdx) => (
+              <motion.div
+                key={skill}
+                initial={{ opacity: 0, scale: 0.8, y: 10 }}
+                animate={inView ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.8, y: 10 }}
+                transition={{
+                  duration: 0.4,
+                  delay: 0.4 + catIdx * 0.08 + skillIdx * 0.05,
+                  ease: "easeOut",
+                }}
+                whileHover={{ y: -2, scale: 1.04 }}
+                className="group/skill flex items-center gap-2 rounded-lg border border-border/40 bg-background/40 px-3 py-2 transition-all duration-300 hover:bg-background/70"
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLElement).style.borderColor = `${category.accent}40`;
+                  (e.currentTarget as HTMLElement).style.boxShadow = `0 0 12px ${category.accent}10`;
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLElement).style.borderColor = "";
+                  (e.currentTarget as HTMLElement).style.boxShadow = "";
+                }}
+              >
+                <span
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-dim transition-colors duration-300 group-hover/skill:text-text-primary"
+                  style={{ background: `${category.accent}08` }}
+                >
+                  {icons[skill] || (
+                    <span className="font-mono text-[9px]" style={{ color: category.accent }}>
+                      {skill.slice(0, 2)}
+                    </span>
+                  )}
+                </span>
+                <span className="text-[13px] text-text-muted transition-colors duration-300 group-hover/skill:text-text-primary">
+                  {skill}
+                </span>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function Skills() {
   const [ref, inView] = useInView({ threshold: 0.1, triggerOnce: true });
-  const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
 
   return (
     <section id="skills" className="relative py-28 md:py-36" ref={ref}>
@@ -219,112 +345,7 @@ export default function Skills() {
         {/* Bento grid */}
         <div className="grid gap-4 md:grid-cols-3">
           {skillCategories.map((category, catIdx) => (
-            <motion.div
-              key={category.title}
-              variants={fadeUp}
-              initial="hidden"
-              animate={inView ? "visible" : "hidden"}
-              custom={catIdx + 1}
-              className={`group relative overflow-hidden rounded-xl border border-border/50 bg-surface/40 backdrop-blur-sm transition-all duration-500 hover:bg-surface/70 ${category.span}`}
-              onMouseEnter={() => setHoveredCategory(category.title)}
-              onMouseLeave={() => setHoveredCategory(null)}
-              style={{
-                borderColor: hoveredCategory === category.title ? `${category.accent}25` : undefined,
-              }}
-            >
-              {/* Top accent line */}
-              <motion.div
-                className="h-[2px] w-full origin-left"
-                style={{
-                  background: `linear-gradient(90deg, ${category.accent}, ${category.accent}60, transparent)`,
-                }}
-                initial={{ scaleX: 0 }}
-                animate={inView ? { scaleX: 1 } : { scaleX: 0 }}
-                transition={{ duration: 0.8, delay: 0.2 + catIdx * 0.1, ease: "easeOut" }}
-              />
-
-              {/* Background watermark icon */}
-              <div
-                className="pointer-events-none absolute -right-4 -bottom-6 select-none font-mono text-[120px] font-bold leading-none opacity-[0.03] transition-opacity duration-500 group-hover:opacity-[0.06]"
-                style={{ color: category.accent }}
-              >
-                {category.icon}
-              </div>
-
-              {/* Hover glow */}
-              <div
-                className="pointer-events-none absolute -top-20 -right-20 h-40 w-40 rounded-full opacity-0 blur-[80px] transition-opacity duration-700 group-hover:opacity-20"
-                style={{ background: category.accent }}
-              />
-
-              <div className="relative z-10 p-6 md:p-7">
-                {/* Category header */}
-                <div className="mb-5 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className="flex h-9 w-9 items-center justify-center rounded-lg font-mono text-[11px] font-semibold transition-all duration-300 group-hover:scale-110"
-                      style={{
-                        background: `${category.accent}10`,
-                        border: `1px solid ${category.accent}30`,
-                        color: category.accent,
-                        boxShadow: hoveredCategory === category.title ? `0 0 16px ${category.accent}20` : "none",
-                      }}
-                    >
-                      {category.icon}
-                    </span>
-                    <div>
-                      <h3 className="font-display text-lg tracking-wider text-text-primary">
-                        {category.title}
-                      </h3>
-                      <span className="font-mono text-[9px] uppercase tracking-widest text-text-dim">
-                        {category.skills.length} {category.skills.length === 1 ? "skill" : "skills"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Skills as icon pills */}
-                <div className={`flex flex-wrap gap-2 ${category.span.includes("col-span-2") ? "gap-2.5" : ""}`}>
-                  {category.skills.map((skill, skillIdx) => (
-                    <motion.div
-                      key={skill}
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={inView ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
-                      transition={{
-                        duration: 0.4,
-                        delay: 0.4 + catIdx * 0.08 + skillIdx * 0.05,
-                        ease: "easeOut",
-                      }}
-                      className="group/skill flex items-center gap-2 rounded-lg border border-border/40 bg-background/40 px-3 py-2 transition-all duration-300 hover:bg-background/70"
-                      onMouseEnter={(e) => {
-                        (e.currentTarget as HTMLElement).style.borderColor = `${category.accent}40`;
-                        (e.currentTarget as HTMLElement).style.boxShadow = `0 0 12px ${category.accent}10`;
-                      }}
-                      onMouseLeave={(e) => {
-                        (e.currentTarget as HTMLElement).style.borderColor = "";
-                        (e.currentTarget as HTMLElement).style.boxShadow = "";
-                      }}
-                    >
-                      <span
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-dim transition-colors duration-300 group-hover/skill:text-text-primary"
-                        style={{
-                          background: `${category.accent}08`,
-                        }}
-                      >
-                        {icons[skill] || (
-                          <span className="font-mono text-[9px]" style={{ color: category.accent }}>
-                            {skill.slice(0, 2)}
-                          </span>
-                        )}
-                      </span>
-                      <span className="text-[13px] text-text-muted transition-colors duration-300 group-hover/skill:text-text-primary">
-                        {skill}
-                      </span>
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
+            <SkillCard key={category.title} category={category} catIdx={catIdx} inView={inView} />
           ))}
         </div>
 

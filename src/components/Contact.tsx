@@ -1,6 +1,7 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useRef } from "react";
+import { motion, useScroll, useTransform, useSpring } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 
 const fadeUp = {
@@ -8,7 +9,7 @@ const fadeUp = {
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.15, duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] as [number, number, number, number] },
+    transition: { delay: i * 0.15, duration: 0.7, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] },
   }),
 };
 
@@ -57,9 +58,26 @@ const socials = [
 
 export default function Contact() {
   const [ref, inView] = useInView({ threshold: 0.2, triggerOnce: true });
+  const sectionRef = useRef<HTMLElement>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+
+  const springConfig = { stiffness: 60, damping: 30 };
+  const headingY = useSpring(useTransform(scrollYProgress, [0, 1], [50, -30]), springConfig);
+  const cardsY = useSpring(useTransform(scrollYProgress, [0, 1], [30, -20]), springConfig);
 
   return (
-    <section id="contact" className="relative py-28 md:py-36" ref={ref}>
+    <section
+      id="contact"
+      className="relative py-28 md:py-36"
+      ref={(el) => {
+        ref(el);
+        (sectionRef as React.MutableRefObject<HTMLElement | null>).current = el;
+      }}
+    >
       <div className="hero-gradient absolute inset-0 rotate-180" />
       <div className="relative z-10 mx-auto max-w-7xl px-8 sm:px-12 lg:px-24">
         {/* Section header */}
@@ -76,20 +94,43 @@ export default function Contact() {
         </motion.div>
 
         <div className="grid gap-16 lg:grid-cols-2">
-          {/* Left: CTA */}
-          <div>
+          {/* Left: CTA with 3D perspective text */}
+          <motion.div style={{ y: headingY }}>
             <motion.h3
               variants={fadeUp}
               initial="hidden"
               animate={inView ? "visible" : "hidden"}
               custom={1}
               className="font-display text-4xl leading-tight tracking-wider sm:text-5xl md:text-7xl"
+              style={{ perspective: "800px" }}
             >
-              LET&apos;S BUILD
-              <br />
-              <span className="text-stroke transition-all duration-500">SOMETHING</span>
-              <br />
-              <span className="text-accent">GREAT</span>
+              <motion.span
+                className="block"
+                initial={{ opacity: 0, rotateX: -30, y: 40 }}
+                animate={inView ? { opacity: 1, rotateX: 0, y: 0 } : {}}
+                transition={{ delay: 0.2, duration: 0.8, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] }}
+                style={{ transformOrigin: "bottom left" }}
+              >
+                LET&apos;S BUILD
+              </motion.span>
+              <motion.span
+                className="block text-stroke transition-all duration-500"
+                initial={{ opacity: 0, rotateX: -30, y: 40 }}
+                animate={inView ? { opacity: 1, rotateX: 0, y: 0 } : {}}
+                transition={{ delay: 0.35, duration: 0.8, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] }}
+                style={{ transformOrigin: "bottom left" }}
+              >
+                SOMETHING
+              </motion.span>
+              <motion.span
+                className="block text-accent glow-text"
+                initial={{ opacity: 0, rotateX: -30, y: 40 }}
+                animate={inView ? { opacity: 1, rotateX: 0, y: 0 } : {}}
+                transition={{ delay: 0.5, duration: 0.8, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] }}
+                style={{ transformOrigin: "bottom left" }}
+              >
+                GREAT
+              </motion.span>
             </motion.h3>
 
             <motion.p
@@ -112,13 +153,15 @@ export default function Contact() {
               href="mailto:mdarif11099@gmail.com"
               className="magnetic-btn mt-10 inline-block border border-accent bg-accent px-10 py-5 font-mono text-sm uppercase tracking-[0.2em] text-background transition-all"
               data-cursor-hover
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.98 }}
             >
               <span>Say Hello</span>
             </motion.a>
-          </div>
+          </motion.div>
 
-          {/* Right: links */}
-          <div className="flex flex-col justify-center">
+          {/* Right: links with staggered 3D entrance */}
+          <motion.div className="flex flex-col justify-center" style={{ y: cardsY }}>
             <div className="space-y-4">
               {socials.map((social, i) => (
                 <motion.a
@@ -126,14 +169,15 @@ export default function Contact() {
                   href={social.href}
                   target={social.label !== "Email" && social.label !== "Phone" ? "_blank" : undefined}
                   rel={social.label !== "Email" && social.label !== "Phone" ? "noopener noreferrer" : undefined}
-                  variants={fadeUp}
-                  initial="hidden"
-                  animate={inView ? "visible" : "hidden"}
-                  custom={i + 2}
+                  initial={{ opacity: 0, x: 40, rotateY: -8 }}
+                  animate={inView ? { opacity: 1, x: 0, rotateY: 0 } : {}}
+                  transition={{ delay: 0.3 + i * 0.12, duration: 0.6, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] }}
+                  whileHover={{ x: 6, scale: 1.01 }}
                   className="group flex items-center gap-6 glass-card p-5 transition-all duration-500"
                   data-cursor-hover
+                  style={{ perspective: "600px" }}
                 >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-surface/50 text-text-dim transition-all duration-300 group-hover:border-accent group-hover:bg-accent/5 group-hover:text-accent">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-surface/50 text-text-dim transition-all duration-300 group-hover:border-accent group-hover:bg-accent/5 group-hover:text-accent group-hover:shadow-[0_0_12px_rgba(204,255,0,0.15)]">
                     {social.icon}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -156,7 +200,7 @@ export default function Contact() {
                 </motion.a>
               ))}
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

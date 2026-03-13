@@ -1,15 +1,16 @@
 "use client";
 
 import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useTransform, useSpring } from "framer-motion";
 import { useInView } from "react-intersection-observer";
+import { use3DTilt } from "@/hooks/use3DTilt";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 40 },
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.15, duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] as [number, number, number, number] },
+    transition: { delay: i * 0.15, duration: 0.7, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] },
   }),
 };
 
@@ -146,11 +147,16 @@ function FeaturedProject({
   inView: boolean;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
+  const tilt = use3DTilt(5, 1.008);
   const { scrollYProgress } = useScroll({
     target: cardRef,
     offset: ["start end", "end start"],
   });
-  const y = useTransform(scrollYProgress, [0, 1], [40, -40]);
+  const y = useSpring(
+    useTransform(scrollYProgress, [0, 1], [50, -50]),
+    { stiffness: 60, damping: 25 }
+  );
+  const scale = useTransform(scrollYProgress, [0, 0.3, 0.7, 1], [0.96, 1, 1, 0.96]);
 
   return (
     <motion.div
@@ -159,106 +165,120 @@ function FeaturedProject({
       initial="hidden"
       animate={inView ? "visible" : "hidden"}
       custom={index + 1}
-      style={{ y }}
-      className="group relative overflow-hidden rounded-xl border border-border/60 bg-surface/30 backdrop-blur-sm transition-all duration-700 hover:border-border-light"
+      style={{ y, scale }}
+      className="perspective-container"
     >
-      {/* Accent top line */}
       <div
-        className="h-[2px] w-full transition-all duration-700 group-hover:h-[3px]"
-        style={{ background: `linear-gradient(90deg, ${project.accent}, transparent)` }}
-      />
+        ref={tilt.ref}
+        onMouseMove={tilt.handleMouseMove}
+        onMouseLeave={tilt.handleMouseLeave}
+        className="group relative overflow-hidden rounded-xl border border-border/60 bg-surface/30 backdrop-blur-sm transition-all duration-700 hover:border-border-light"
+        style={tilt.style}
+      >
+        {/* Tilt glare */}
+        <div className="tilt-glare" style={tilt.glareStyle} />
 
-      <div className="p-8 md:p-12">
-        <div className="grid gap-8 lg:grid-cols-5">
-          {/* Left: info */}
-          <div className="lg:col-span-3">
-            {/* Project label */}
-            <div className="mb-4 flex items-center gap-3">
-              <span
-                className="h-2 w-2"
-                style={{ background: project.accent }}
-              />
-              <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-text-dim">
-                Featured Project
-              </span>
+        {/* Accent top line */}
+        <div
+          className="h-[2px] w-full transition-all duration-700 group-hover:h-[3px]"
+          style={{ background: `linear-gradient(90deg, ${project.accent}, transparent)` }}
+        />
+
+        <div className="relative z-10 p-8 md:p-12">
+          <div className="grid gap-8 lg:grid-cols-5">
+            {/* Left: info */}
+            <div className="lg:col-span-3">
+              {/* Project label */}
+              <div className="mb-4 flex items-center gap-3">
+                <motion.span
+                  className="h-2 w-2"
+                  style={{ background: project.accent }}
+                  animate={{ scale: [1, 1.3, 1] }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                />
+                <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-text-dim">
+                  Featured Project
+                </span>
+              </div>
+
+              <h3 className="font-display text-4xl tracking-wider text-text-primary transition-colors duration-300 group-hover:text-accent md:text-5xl">
+                {project.title}
+              </h3>
+              {project.subtitle && (
+                <p className="mt-1 font-mono text-xs tracking-wider text-text-dim">
+                  {project.subtitle}
+                </p>
+              )}
+
+              <p className="mt-6 text-base leading-relaxed text-text-muted">
+                {project.description}
+              </p>
+              {project.longDesc && (
+                <p className="mt-3 text-sm leading-relaxed text-text-dim">
+                  {project.longDesc}
+                </p>
+              )}
+
+              {/* Tech pills */}
+              <div className="mt-8 flex flex-wrap gap-2">
+                {project.tech.map((t) => (
+                  <span
+                    key={t}
+                    className="rounded-md border border-border/60 bg-background/50 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-text-dim transition-all duration-300 hover:text-text-primary"
+                    style={{ borderColor: "var(--color-border)" }}
+                    onMouseEnter={(e) => {
+                      (e.target as HTMLElement).style.borderColor = project.accent;
+                      (e.target as HTMLElement).style.color = project.accent;
+                    }}
+                    onMouseLeave={(e) => {
+                      (e.target as HTMLElement).style.borderColor = "var(--color-border)";
+                      (e.target as HTMLElement).style.color = "";
+                    }}
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
             </div>
 
-            <h3 className="font-display text-4xl tracking-wider text-text-primary transition-colors duration-300 group-hover:text-accent md:text-5xl">
-              {project.title}
-            </h3>
-            {project.subtitle && (
-              <p className="mt-1 font-mono text-xs tracking-wider text-text-dim">
-                {project.subtitle}
-              </p>
-            )}
-
-            <p className="mt-6 text-base leading-relaxed text-text-muted">
-              {project.description}
-            </p>
-            {project.longDesc && (
-              <p className="mt-3 text-sm leading-relaxed text-text-dim">
-                {project.longDesc}
-              </p>
-            )}
-
-            {/* Tech pills */}
-            <div className="mt-8 flex flex-wrap gap-2">
-              {project.tech.map((t) => (
-                <span
-                  key={t}
-                  className="rounded-md border border-border/60 bg-background/50 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-text-dim transition-all duration-300 hover:text-text-primary"
-                  style={{
-                    borderColor: "var(--color-border)",
-                  }}
+            {/* Right: metrics */}
+            <div className="flex flex-col justify-center gap-6 lg:col-span-2">
+              {project.metrics.map((m, mIdx) => (
+                <motion.div
+                  key={m.label}
+                  className="border-l-2 pl-6 transition-colors duration-300"
+                  style={{ borderColor: "var(--color-border)" }}
                   onMouseEnter={(e) => {
-                    (e.target as HTMLElement).style.borderColor = project.accent;
-                    (e.target as HTMLElement).style.color = project.accent;
+                    (e.currentTarget as HTMLElement).style.borderColor = project.accent;
                   }}
                   onMouseLeave={(e) => {
-                    (e.target as HTMLElement).style.borderColor = "var(--color-border)";
-                    (e.target as HTMLElement).style.color = "";
+                    (e.currentTarget as HTMLElement).style.borderColor = "var(--color-border)";
                   }}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={inView ? { opacity: 1, x: 0 } : {}}
+                  transition={{ delay: 0.6 + index * 0.2 + mIdx * 0.1, duration: 0.5 }}
                 >
-                  {t}
-                </span>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim">
+                    {m.label}
+                  </div>
+                  <div
+                    className="font-display text-2xl tracking-wider"
+                    style={{ color: project.accent }}
+                  >
+                    {m.value}
+                  </div>
+                </motion.div>
               ))}
             </div>
           </div>
-
-          {/* Right: metrics */}
-          <div className="flex flex-col justify-center gap-6 lg:col-span-2">
-            {project.metrics.map((m) => (
-              <div
-                key={m.label}
-                className="border-l-2 pl-6 transition-colors duration-300"
-                style={{ borderColor: "var(--color-border)" }}
-                onMouseEnter={(e) => {
-                  (e.target as HTMLElement).style.borderColor = project.accent;
-                }}
-                onMouseLeave={(e) => {
-                  (e.target as HTMLElement).style.borderColor = "var(--color-border)";
-                }}
-              >
-                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-dim">
-                  {m.label}
-                </div>
-                <div
-                  className="font-display text-2xl tracking-wider"
-                  style={{ color: project.accent }}
-                >
-                  {m.value}
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
-      </div>
 
-      {/* Hover glow */}
-      <div
-        className="absolute -bottom-20 -right-20 h-40 w-40 rounded-full opacity-0 blur-3xl transition-opacity duration-700 group-hover:opacity-10"
-        style={{ background: project.accent }}
-      />
+        {/* Hover glow */}
+        <div
+          className="absolute -bottom-20 -right-20 h-40 w-40 rounded-full opacity-0 blur-3xl transition-opacity duration-700 group-hover:opacity-10"
+          style={{ background: project.accent }}
+        />
+      </div>
     </motion.div>
   );
 }
@@ -272,50 +292,61 @@ function SmallProject({
   index: number;
   inView: boolean;
 }) {
+  const tilt = use3DTilt(6, 1.02);
+
   return (
     <motion.div
       variants={fadeUp}
       initial="hidden"
       animate={inView ? "visible" : "hidden"}
       custom={index + 5}
-      className="group rounded-xl border border-border/60 bg-surface/30 p-8 backdrop-blur-sm transition-all duration-500 hover:border-border-light hover:bg-surface/60"
+      className="perspective-container"
     >
       <div
-        className="mb-4 h-[2px] w-8 transition-all duration-500 group-hover:w-16"
-        style={{ background: project.accent }}
-      />
-      <h4 className="font-display text-2xl tracking-wider text-text-primary transition-colors group-hover:text-accent">
-        {project.title}
-      </h4>
-      {project.subtitle && (
-        <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-text-dim">
-          {project.subtitle}
-        </p>
-      )}
-      <p className="mt-3 text-sm leading-relaxed text-text-muted">{project.description}</p>
+        ref={tilt.ref}
+        onMouseMove={tilt.handleMouseMove}
+        onMouseLeave={tilt.handleMouseLeave}
+        className="group relative overflow-hidden rounded-xl border border-border/60 bg-surface/30 p-8 backdrop-blur-sm transition-all duration-500 hover:border-border-light hover:bg-surface/60"
+        style={tilt.style}
+      >
+        <div className="tilt-glare" style={tilt.glareStyle} />
 
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {project.tech.map((t, i) => (
-          <span
-            key={t}
-            className="font-mono text-[10px] text-text-dim"
-          >
-            {t}{i < project.tech.length - 1 ? " ·" : ""}
-          </span>
-        ))}
-      </div>
+        <div className="relative z-10">
+          <div
+            className="mb-4 h-[2px] w-8 transition-all duration-500 group-hover:w-16"
+            style={{ background: project.accent }}
+          />
+          <h4 className="font-display text-2xl tracking-wider text-text-primary transition-colors group-hover:text-accent">
+            {project.title}
+          </h4>
+          {project.subtitle && (
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-text-dim">
+              {project.subtitle}
+            </p>
+          )}
+          <p className="mt-3 text-sm leading-relaxed text-text-muted">{project.description}</p>
 
-      <div className="mt-4 flex gap-6">
-        {project.metrics.map((m) => (
-          <div key={m.label}>
-            <div className="font-mono text-[9px] uppercase tracking-wider text-text-dim">
-              {m.label}
-            </div>
-            <div className="font-mono text-xs" style={{ color: project.accent }}>
-              {m.value}
-            </div>
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {project.tech.map((t, i) => (
+              <span key={t} className="font-mono text-[10px] text-text-dim">
+                {t}{i < project.tech.length - 1 ? " ·" : ""}
+              </span>
+            ))}
           </div>
-        ))}
+
+          <div className="mt-4 flex gap-6">
+            {project.metrics.map((m) => (
+              <div key={m.label}>
+                <div className="font-mono text-[9px] uppercase tracking-wider text-text-dim">
+                  {m.label}
+                </div>
+                <div className="font-mono text-xs" style={{ color: project.accent }}>
+                  {m.value}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </motion.div>
   );

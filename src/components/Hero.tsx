@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform, useSpring, useMotionValue } from "framer-motion";
 import gsap from "gsap";
 
 const roles = [
@@ -14,6 +14,38 @@ const roles = [
 export default function Hero() {
   const nameRef = useRef<HTMLHeadingElement>(null);
   const lineRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+
+  // Multi-layer parallax speeds
+  const springConfig = { stiffness: 50, damping: 30, mass: 0.8 };
+  const gridY = useSpring(useTransform(scrollYProgress, [0, 1], [0, 200]), springConfig);
+  const orbY = useSpring(useTransform(scrollYProgress, [0, 1], [0, 300]), springConfig);
+  const contentY = useSpring(useTransform(scrollYProgress, [0, 1], [0, 100]), springConfig);
+  const geoY = useSpring(useTransform(scrollYProgress, [0, 1], [0, 150]), springConfig);
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
+  const heroScale = useTransform(scrollYProgress, [0, 0.6], [1, 0.92]);
+
+  // Mouse-reactive background
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const smoothMouseX = useSpring(mouseX, { stiffness: 30, damping: 20 });
+  const smoothMouseY = useSpring(mouseY, { stiffness: 30, damping: 20 });
+
+  useEffect(() => {
+    const handleMouse = (e: MouseEvent) => {
+      const x = (e.clientX / window.innerWidth - 0.5) * 2;
+      const y = (e.clientY / window.innerHeight - 0.5) * 2;
+      mouseX.set(x * 20);
+      mouseY.set(y * 20);
+    };
+    window.addEventListener("mousemove", handleMouse);
+    return () => window.removeEventListener("mousemove", handleMouse);
+  }, [mouseX, mouseY]);
 
   useEffect(() => {
     if (!nameRef.current) return;
@@ -23,12 +55,14 @@ export default function Hero() {
 
     tl.fromTo(
       letters,
-      { y: 120, opacity: 0, rotateX: -90 },
+      { y: 120, opacity: 0, rotateX: -90, rotateZ: 5, scale: 0.8 },
       {
         y: 0,
         opacity: 1,
         rotateX: 0,
-        duration: 1,
+        rotateZ: 0,
+        scale: 1,
+        duration: 1.2,
         ease: "power4.out",
         stagger: 0.05,
       }
@@ -37,8 +71,8 @@ export default function Hero() {
     if (lineRef.current) {
       tl.fromTo(
         lineRef.current,
-        { scaleX: 0 },
-        { scaleX: 1, duration: 0.8, ease: "power2.inOut" },
+        { scaleX: 0, opacity: 0 },
+        { scaleX: 1, opacity: 1, duration: 0.8, ease: "power2.inOut" },
         "-=0.5"
       );
     }
@@ -48,43 +82,125 @@ export default function Hero() {
 
   return (
     <section
+      ref={sectionRef}
       id="hero"
-      className="relative flex min-h-screen items-center overflow-hidden"
+      className="perspective-container relative flex min-h-screen items-center overflow-hidden"
     >
-      {/* Background effects */}
+      {/* Animated gradient orbs — deepest parallax layer */}
+      <motion.div className="absolute inset-0" style={{ y: orbY }}>
+        <motion.div
+          className="gradient-orb morph-blob absolute -top-32 -right-32 h-[500px] w-[500px] bg-accent/[0.04]"
+          style={{ x: smoothMouseX, y: smoothMouseY }}
+        />
+        <motion.div
+          className="gradient-orb morph-blob absolute -bottom-40 -left-40 h-[400px] w-[400px] bg-accent/[0.03]"
+          style={{
+            x: useTransform(smoothMouseX, (v) => v * -0.5),
+            y: useTransform(smoothMouseY, (v) => v * -0.5),
+          }}
+          animate={{ scale: [1, 1.15, 1] }}
+          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <div
+          className="gradient-orb absolute top-1/2 left-1/2 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 bg-accent/[0.02]"
+          style={{ animation: "pulseGlow 6s ease-in-out infinite" }}
+        />
+      </motion.div>
+
+      {/* Grid background — mid layer */}
+      <motion.div className="grid-bg absolute inset-0" style={{ y: gridY }} />
       <div className="hero-gradient absolute inset-0" />
-      <div className="grid-bg absolute inset-0" />
 
-      {/* Floating accent shapes */}
-      <motion.div
-        className="absolute top-1/4 right-1/4 h-[300px] w-[300px] rounded-full opacity-[0.03]"
-        style={{ background: "radial-gradient(circle, #CCFF00, transparent 70%)" }}
-        animate={{ scale: [1, 1.2, 1], x: [0, 30, 0], y: [0, -20, 0] }}
-        transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.div
-        className="absolute bottom-1/3 left-1/4 h-[200px] w-[200px] rounded-full opacity-[0.02]"
-        style={{ background: "radial-gradient(circle, #CCFF00, transparent 70%)" }}
-        animate={{ scale: [1, 1.3, 1], x: [0, -20, 0], y: [0, 30, 0] }}
-        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-      />
+      {/* 3D floating geometric shapes */}
+      <motion.div className="pointer-events-none absolute inset-0" style={{ y: geoY }}>
+        {/* Rotating wireframe diamond */}
+        <motion.div
+          className="absolute top-[15%] right-[12%]"
+          style={{ x: smoothMouseX, y: smoothMouseY }}
+        >
+          <div className="float-3d">
+            <svg width="60" height="60" viewBox="0 0 60 60" fill="none" className="spin-slow opacity-[0.07]">
+              <rect x="10" y="10" width="40" height="40" rx="2" stroke="#CCFF00" strokeWidth="1" transform="rotate(45 30 30)" />
+              <rect x="15" y="15" width="30" height="30" rx="1" stroke="#CCFF00" strokeWidth="0.5" transform="rotate(45 30 30)" />
+            </svg>
+          </div>
+        </motion.div>
 
-      {/* Content */}
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-8 py-32 sm:px-12 lg:px-24">
+        {/* Floating triangle */}
+        <motion.div
+          className="absolute bottom-[25%] left-[8%]"
+          style={{
+            x: useTransform(smoothMouseX, (v) => v * -0.7),
+            y: useTransform(smoothMouseY, (v) => v * -0.7),
+          }}
+        >
+          <div className="float-3d-delayed">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" className="spin-reverse opacity-[0.06]">
+              <polygon points="24,4 44,40 4,40" stroke="#CCFF00" strokeWidth="1" fill="none" />
+              <polygon points="24,12 38,36 10,36" stroke="#CCFF00" strokeWidth="0.5" fill="none" />
+            </svg>
+          </div>
+        </motion.div>
+
+        {/* Floating circle cluster */}
+        <motion.div
+          className="absolute top-[55%] right-[20%]"
+          style={{
+            x: useTransform(smoothMouseX, (v) => v * 0.4),
+            y: useTransform(smoothMouseY, (v) => v * 0.4),
+          }}
+        >
+          <div className="float-3d-slow">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" className="opacity-[0.05]">
+              <circle cx="20" cy="20" r="18" stroke="#CCFF00" strokeWidth="0.8" />
+              <circle cx="20" cy="20" r="12" stroke="#CCFF00" strokeWidth="0.5" strokeDasharray="3 3" />
+              <circle cx="20" cy="20" r="6" stroke="#CCFF00" strokeWidth="0.3" />
+            </svg>
+          </div>
+        </motion.div>
+
+        {/* Horizontal accent lines */}
+        <motion.div className="absolute top-[30%] left-0 w-full opacity-[0.03]">
+          <div className="h-[1px] w-1/3 bg-gradient-to-r from-transparent via-accent to-transparent" />
+        </motion.div>
+        <motion.div className="absolute top-[70%] right-0 flex w-full justify-end opacity-[0.03]">
+          <div className="h-[1px] w-1/4 bg-gradient-to-l from-transparent via-accent to-transparent" />
+        </motion.div>
+
+        {/* Dot grid cluster */}
+        <div className="absolute top-[20%] left-[15%] opacity-[0.04]">
+          <div className="grid grid-cols-5 gap-3">
+            {Array.from({ length: 25 }).map((_, i) => (
+              <div key={i} className="h-1 w-1 rounded-full bg-accent" />
+            ))}
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Content — front layer with 3D */}
+      <motion.div
+        className="preserve-3d relative z-10 mx-auto w-full max-w-7xl px-8 py-32 sm:px-12 lg:px-24"
+        style={{ y: contentY, opacity: heroOpacity, scale: heroScale }}
+      >
         {/* Pre-title */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.8 }}
+          initial={{ opacity: 0, y: 20, rotateX: -15 }}
+          animate={{ opacity: 1, y: 0, rotateX: 0 }}
+          transition={{ delay: 0.1, duration: 0.8, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] }}
           className="mb-6 flex items-center gap-3"
         >
-          <span className="h-[1px] w-8 bg-accent" />
+          <motion.span
+            className="h-[1px] bg-accent"
+            initial={{ width: 0 }}
+            animate={{ width: 32 }}
+            transition={{ delay: 0.3, duration: 0.6 }}
+          />
           <span className="font-mono text-sm tracking-[0.3em] text-accent">
             HELLO, I&apos;M
           </span>
         </motion.div>
 
-        {/* Main Name */}
+        {/* Main Name — 3D letter reveal */}
         <h1
           ref={nameRef}
           className="font-display text-[clamp(3.5rem,13vw,12rem)] leading-[0.9] tracking-tight"
@@ -97,6 +213,7 @@ export default function Hero() {
               style={{
                 transformOrigin: "bottom center",
                 opacity: 0,
+                transformStyle: "preserve-3d",
               }}
             >
               {char === " " ? "\u00A0" : char}
@@ -104,18 +221,21 @@ export default function Hero() {
           ))}
         </h1>
 
-        {/* Animated line */}
-        <div
-          ref={lineRef}
-          className="my-8 h-[2px] w-full max-w-2xl origin-left bg-gradient-to-r from-accent via-accent/50 to-transparent"
-          style={{ transform: "scaleX(0)" }}
-        />
+        {/* Animated line with glow */}
+        <div className="relative">
+          <div
+            ref={lineRef}
+            className="my-8 h-[2px] w-full max-w-2xl origin-left bg-gradient-to-r from-accent via-accent/50 to-transparent"
+            style={{ transform: "scaleX(0)" }}
+          />
+          <div className="absolute top-0 left-0 my-8 h-[2px] w-full max-w-2xl origin-left bg-gradient-to-r from-accent/40 via-accent/20 to-transparent blur-sm" />
+        </div>
 
         {/* Subtitle with role rotation */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1, duration: 0.8 }}
+          initial={{ opacity: 0, y: 30, z: -50 }}
+          animate={{ opacity: 1, y: 0, z: 0 }}
+          transition={{ delay: 1, duration: 0.8, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] }}
         >
           <RoleRotator roles={roles} />
         </motion.div>
@@ -124,7 +244,7 @@ export default function Hero() {
         <motion.p
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.2, duration: 0.8 }}
+          transition={{ delay: 1.2, duration: 0.8, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] }}
           className="mt-8 max-w-xl text-base leading-relaxed text-text-muted sm:text-lg"
         >
           Building cloud-native platforms & scalable web applications.
@@ -138,7 +258,7 @@ export default function Hero() {
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.4, duration: 0.8 }}
+          transition={{ delay: 1.4, duration: 0.8, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] }}
           className="mt-10 flex flex-col gap-4 sm:flex-row"
         >
           <a
@@ -199,18 +319,23 @@ export default function Hero() {
             { value: "3+", label: "Years Experience" },
             { value: "Top 500", label: "Slingshot Singapore" },
             { value: "50%", label: "Latency Reduced" },
-          ].map((stat) => (
-            <div key={stat.label}>
-              <div className="font-display text-3xl tracking-wider text-accent">
+          ].map((stat, i) => (
+            <motion.div
+              key={stat.label}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 2 + i * 0.15, duration: 0.6 }}
+            >
+              <div className="font-display text-3xl tracking-wider text-accent glow-text">
                 {stat.value}
               </div>
               <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted">
                 {stat.label}
               </div>
-            </div>
+            </motion.div>
           ))}
         </motion.div>
-      </div>
+      </motion.div>
 
       {/* Scroll indicator */}
       <motion.div
@@ -218,6 +343,7 @@ export default function Hero() {
         animate={{ opacity: 1 }}
         transition={{ delay: 2.5, duration: 1 }}
         className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
+        style={{ opacity: useTransform(scrollYProgress, [0, 0.15], [1, 0]) }}
       >
         <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-text-dim">
           Scroll
@@ -244,14 +370,15 @@ function RoleRotator({ roles }: { roles: string[] }) {
           if (i === indexRef.current) {
             gsap.fromTo(
               span,
-              { y: 30, opacity: 0 },
-              { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }
+              { y: 30, opacity: 0, rotateX: -40 },
+              { y: 0, opacity: 1, rotateX: 0, duration: 0.5, ease: "power3.out" }
             );
             span.style.display = "block";
           } else {
             gsap.to(span, {
               y: -30,
               opacity: 0,
+              rotateX: 40,
               duration: 0.3,
               ease: "power3.in",
               onComplete: () => {
@@ -267,12 +394,12 @@ function RoleRotator({ roles }: { roles: string[] }) {
   }, [roles]);
 
   return (
-    <div ref={containerRef} className="relative h-8 overflow-hidden">
+    <div ref={containerRef} className="relative h-8 overflow-hidden" style={{ perspective: "600px" }}>
       {roles.map((role, i) => (
         <span
           key={role}
           className="font-mono text-sm tracking-[0.15em] text-text-primary"
-          style={{ display: i === 0 ? "block" : "none" }}
+          style={{ display: i === 0 ? "block" : "none", transformStyle: "preserve-3d" }}
         >
           {"// "}
           <span className="text-accent">{role}</span>
